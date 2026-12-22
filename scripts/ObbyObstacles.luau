@@ -1,4 +1,4 @@
--- ObbyObstacles: 74 extra obstacles for ObbyBuilder.luau. Copy in only the ones your plan uses, just above the line
+-- ObbyObstacles: 82 extra obstacles for ObbyBuilder.luau. Copy in only the ones your plan uses, just above the line
 -- "ObbyBuilder.OBSTACLES = OBSTACLES". They use the helpers in ObbyBuilder (pick, HOP, b:at, b:disc, b:go, b:rainbow).
 -- scripts/make_build.py does this for you and leaves out everything the plan doesn't need.
 
@@ -1073,4 +1073,374 @@ function OBSTACLES.hoopRun(b, d)
 		x += 7
 	end
 	b:go(x)
+end
+
+-- The types below change a lot from stage to stage. They work without options; with options (t), one type gives many
+-- different stages. See "Options" in references/obstacles.md.
+
+function OBSTACLES.trapFloors(b, d, t)
+	-- Rows of floors that look the same. Only some hold; the others let you fall.
+	t = t or {}
+	local choices, rows = t.choices or pick(d, 2, 3, 3), t.rows or 2 + d
+	local random = Random.new(b.stageNumber)
+	local k, size, x, top, at = choices, choices > 3 and 4.4 or 5, 0, 0, nil
+	for row = 1, rows do
+		x += pick(d, 3, 3.5, 4) - (t.rise or 0) * 0.3 + size / 2
+		top += t.rise or 0
+		local low, high = 1, k
+		if at and not t.rest then
+			low, high = math.max(1, at - 1), math.min(k, at + 1)
+		end
+		at = random:NextInteger(low, high)
+		local spare = d == 1 and k > 2 and at % k + 1 or 0
+		for i = 1, k do
+			b:at(size, 0.6, size, x, top, (i - (k + 1) / 2) * (size + 1.4), {
+				color = b:tone(row),
+				material = t.glass and Enum.Material.Glass or nil,
+				transparency = t.glass and 0.35 or 0,
+				canCollide = i == at or i == spare,
+				name = "TrapFloor",
+			})
+		end
+		x += size / 2
+		if t.rest and row < rows then
+			x += pick(d, 2, 3, 3.5)
+			b:at(4, 1, k * 6, x + 2, top, 0, { color = b:accentColor() })
+			x += 4
+		end
+	end
+	b:go(x, top)
+end
+
+function OBSTACLES.trapPaths(b, d, t)
+	-- Long paths that look the same. Only one goes all the way; the others drop you partway.
+	t = t or {}
+	local parts = t.parts or pick(d, 1, 1, 2)
+	local random = Random.new(b.stageNumber)
+	local k, w, x = t.choices or pick(d, 2, 3, 3), pick(d, 4.5, 4, 3.4), 2
+	for part = 1, parts do
+		b:at(5, 1, k * 7, x + 2.5, 0, 0, { color = b:accentColor() })
+		x += 5
+		local good = random:NextInteger(1, k)
+		for i = 1, k do
+			for piece = 0, 3 do
+				b:at(5, 1, w, x + piece * 5 + 2.5, 0, (i - (k + 1) / 2) * 7, {
+					color = b:rainbow(i + part),
+					canCollide = i == good or piece == 0,
+					name = "TrapPath",
+				})
+			end
+		end
+		x += 20
+	end
+	b:at(5, 1, k * 7, x + 2.5, 0, 0, { color = b:accentColor() })
+	b:go(x + 5)
+end
+
+function OBSTACLES.doorRows(b, d, t)
+	-- Rows of doors; one door in each row lets you through.
+	t = t or {}
+	local rows = t.rows or 3
+	local random = Random.new(b.stageNumber)
+	local k, long = t.choices or 1 + d, rows * 9 + 6
+	local wide = k * 6 + 1
+	b:at(long, 1, wide, 3 + long / 2, 0, 0, {})
+	for row = 1, rows do
+		local x, open = 3 + row * 9, random:NextInteger(1, k)
+		for i = 0, k do
+			b:at(1, 10, 1, x, 10, i * 6 - k * 3, { color = b:accentColor(), name = "DoorFrame" })
+		end
+		b:at(1, 6, wide, x, 16, 0, { color = b:accentColor(), name = "DoorFrame" })
+		for i = 1, k do
+			b:at(0.5, 10, 5, x, 10, (i - 0.5) * 6 - k * 3, { color = b:rainbow(row + i), transparency = 0.35, canCollide = i ~= open, name = "Door" })
+		end
+	end
+	b:go(3 + long)
+end
+
+function OBSTACLES.tileLanes(b, d, t)
+	-- Lanes of tiles; red ones reset you, and the safe lane moves over by at most one.
+	t = t or {}
+	local rows = t.rows or pick(d, 4, 5, 7)
+	local random = Random.new(b.stageNumber)
+	local k, gap = t.lanes or 4, d == 3 and 6.5 or 8
+	local long, safe = rows * gap + 5, math.ceil(k / 2)
+	b:at(long, 1, k * 4, 3 + long / 2, 0, 0, {})
+	for row = 1, rows do
+		if row > 1 then
+			safe = math.clamp(safe + random:NextInteger(-1, 1), 1, k)
+		end
+		for i = 1, k do
+			if i ~= safe and not (d == 1 and i == safe % k + 1) and not (row == 1 and math.abs(i - (k + 1) / 2) < 1) then
+				b:at(4, 0.3, 4, 3 + row * gap, 0.3, (i - (k + 1) / 2) * 4, { kill = true })
+			end
+		end
+	end
+	b:go(3 + long)
+end
+
+function OBSTACLES.railGates(b, d, t)
+	-- Rails side by side; every red gate leaves one rail open, next to the last one.
+	t = t or {}
+	local gates = t.gates or 1 + d
+	local random = Random.new(b.stageNumber)
+	local k, w, long = t.rails or 4, pick(d, 2.5, 2, 1.6), gates * 12 + 8
+	for i = 1, k do
+		b:at(long, 1, w, long / 2, 0, (i - (k + 1) / 2) * 5, { color = b:rainbow(i), name = "Rail" })
+	end
+	local open = math.ceil(k / 2)
+	for gate = 1, gates do
+		local step = random:NextInteger(0, 1) * 2 - 1
+		open += (open + step < 1 or open + step > k) and -step or step
+		for i = 1, k do
+			if i ~= open then
+				b:at(1, WALL_HEIGHT, w, gate * 12, WALL_HEIGHT, (i - (k + 1) / 2) * 5, { kill = true })
+			end
+		end
+	end
+	b:at(5, 1, k * 5, long + 2.5, 0, 0, {})
+	b:go(long + 5)
+end
+
+function OBSTACLES.padMix(b, d, t)
+	-- A row of jumps: any shape of platform along any path.
+	t = t or {}
+	local SHAPES = {}
+	function SHAPES.square(b, s, x, y, z, i)
+		b:at(s, 1, s, x, y, z, { color = b:tone(i) })
+	end
+	function SHAPES.disc(b, s, x, y, z, i)
+		b:disc(s, 1, x, y, z, { color = b:rainbow(i) })
+	end
+	function SHAPES.hex(b, s, x, y, z, i)
+		for turn = 0, 2 do
+			b:at(s, 1, s * 0.577, x, y - 0.01 * turn, z, { yaw = turn * 60, color = b:tone(i), name = "Hexagon" })
+		end
+	end
+	function SHAPES.star(b, s, x, y, z, i)
+		for turn = 0, 1 do
+			b:at(s * 0.85, 1, s * 0.85, x, y - 0.01 * turn, z, { yaw = turn * 45, color = b:rainbow(i), name = "Star" })
+		end
+	end
+	function SHAPES.post(b, s, x, y, z, i)
+		b:disc(s, 16, x, y, z, { color = b:tone(i), name = "Post" })
+	end
+	function SHAPES.cube(b, s, x, y, z, i)
+		b:at(s * 0.95, s * 0.95, s * 0.95, x, y, z, { yaw = i * 25, color = b:rainbow(i), name = "Cube" })
+	end
+	function SHAPES.frame(b, s, x, y, z, i)
+		for _, side in { -1, 1 } do
+			b:at(s, 1, 1.6, x, y, z + side * (s / 2 - 0.8), { color = b:tone(i), name = "Frame" })
+			b:at(1.6, 1, s - 3.2, x + side * (s / 2 - 0.8), y, z, { color = b:tone(i), name = "Frame" })
+		end
+	end
+	function SHAPES.target(b, s, x, y, z, i)
+		b:disc(s, 1, x, y, z, { color = b:tone(1), name = "Target" })
+		b:disc(s * 0.6, 1, x, y + 0.1, z, { color = b:accentColor(), name = "Target" })
+	end
+	function SHAPES.bar(b, s, x, y, z, i)
+		b:at(s * 0.6, 1, s * 1.7, x, y, z, { yaw = i % 2 == 0 and 20 or -20, color = b:rainbow(i), name = "Bar" })
+	end
+	function SHAPES.fade(b, s, x, y, z, i)
+		b:at(s, 1, s, x, y, z, { color = b:tone(i), material = Enum.Material.Glass, transparency = 0.2, name = "FadingPlatform", tags = { "Fading" }, attributes = { FadeTime = 1 } })
+	end
+	local mixes = ({
+		{ { "target", "arc" }, { "hex", "straight" }, { "frame", "arc" }, { "post", "straight" }, { "fade", "zigzag" } },
+		{ { "frame", "wide" }, { "disc", "zigzag" }, { "disc", "hill" }, { "square", "arc" }, { "hex", "up" } },
+		{ { "target", "bumpy" }, { "cube", "arc" }, { "bar", "up" }, { "post", "bumpy" }, { "frame", "wave" } },
+	})[d]
+	local mix = mixes[b.stageNumber % #mixes + 1]
+	local shape, path, count = t.shape or mix[1], t.path or mix[2], t.count or 3 + d
+	assert(SHAPES[shape], "padMix: unknown shape '" .. tostring(shape) .. "'")
+	local s, x, y, z = pick(d, 7, 6, 5), 0, 0, 0
+	for i = 1, count do
+		local u, nz, rise = i / (count + 1), 0, 0
+		if path == "zigzag" then
+			nz = i % 2 == 0 and 2.5 or -2.5
+		elseif path == "wide" then
+			nz = i % 2 == 0 and 4.5 or -4.5
+		elseif path == "wave" then
+			nz = 5 * math.sin(u * 2 * math.pi)
+		elseif path == "arc" then
+			nz = 9 * math.sin(u * math.pi)
+		elseif path == "up" then
+			nz, rise = i % 2 == 0 and 1 or -1, pick(d, 1.5, 2, 2.6)
+		elseif path == "down" then
+			nz, rise = i % 2 == 0 and 1.5 or -1.5, -1.4
+		elseif path == "hill" then
+			rise = i <= count / 2 and 2.2 or -2.2
+		elseif path == "bumpy" then
+			rise = i % 2 == 1 and 2 or -2
+		end
+		local far = math.max(0, math.abs(nz - z) - s * 0.6)
+		local reach = pick(d, 3.5, 5, 5.8) - math.max(0, rise) * 0.5
+		x += math.max(1.5, math.sqrt(math.max(0, reach * reach - far * far))) + s / 2
+		y += rise
+		z = nz
+		SHAPES[shape](b, s, x, y, z, i)
+		x += s / 2
+	end
+	if t.lava then
+		b:lava(b.cursor.X + 2, b.cursor.X + x - 1, b.cursor.Y + math.min(0, y) - 6)
+	end
+	b:go(x, y)
+end
+
+function OBSTACLES.mixedRoad(b, d, t)
+	-- A road made of different sections, 12 studs each.
+	t = t or {}
+	local CELLS = {}
+	local function mover(b, offset, time, phase)
+		return { kill = true, tags = { "Mover" }, attributes = { MoveOffset = b.frame:VectorToWorldSpace(offset), MoveTime = time, MovePhase = phase } }
+	end
+	function CELLS.strip(b, d, x)
+		b:at(1, pick(d, 0.6, 1, 1.4), 13, x, pick(d, 0.6, 1, 1.4), 0, { kill = true })
+	end
+	function CELLS.thick(b, d, x)
+		b:at(2.2, pick(d, 0.5, 0.8, 1.2), 13, x, pick(d, 0.5, 0.8, 1.2), 0, { kill = true })
+	end
+	function CELLS.left(b, d, x)
+		b:at(1.5, 6, pick(d, 6, 6.8, 7.4), x, 6, pick(d, 6, 6.8, 7.4) / 2 - 6.5, { kill = true })
+	end
+	function CELLS.right(b, d, x)
+		b:at(1.5, 6, pick(d, 6, 6.8, 7.4), x, 6, 6.5 - pick(d, 6, 6.8, 7.4) / 2, { kill = true })
+	end
+	function CELLS.middle(b, d, x)
+		b:at(1.5, 6, pick(d, 3, 3.6, 4.2), x, 6, 0, { kill = true })
+	end
+	function CELLS.gate(b, d, x, i)
+		local open, z = pick(d, 7, 6.3, 5.6), i % 2 == 0 and 1.8 or -1.8
+		local left = z - open / 2 + 6.5
+		local right = 6.5 - z - open / 2
+		b:at(1, 10, left, x, 10, left / 2 - 6.5, { kill = true })
+		b:at(1, 10, right, x, 10, 6.5 - right / 2, { kill = true })
+	end
+	function CELLS.cross(b, d, x)
+		for _, side in { -1, 1 } do
+			b:at(1, pick(d, 0.5, 0.8, 1), 14, x, pick(d, 0.5, 0.8, 1), 0, { yaw = side * 28, kill = true })
+		end
+	end
+	function CELLS.dots(b, d, x)
+		for _, z in { -4.4, 0, 4.4 } do
+			b:disc(pick(d, 2, 2.4, 2.8), 0.4, x + (z == 0 and 1.5 or -1.5), 0.4, z, { kill = true })
+		end
+	end
+	function CELLS.hurdle(b, d, x, i)
+		b:at(2.5, pick(d, 3, 4, 5), 13, x, pick(d, 3, 4, 5), 0, { color = b:rainbow(i + 3), name = "Hurdle" })
+	end
+	function CELLS.lowbar(b, d, x)
+		local under = pick(d, 9, 8.4, 7.8)
+		b:at(1.5, 1.2, 13, x, under + 1.2, 0, { kill = true })
+		for _, side in { -1, 1 } do
+			b:at(1.5, under + 1.2, 0.8, x, under + 1.2, side * 6.9, { color = b:accentColor(), name = "Post" })
+		end
+	end
+	function CELLS.slide(b, d, x, i)
+		b:at(2, 4, 4.5, x, 4.1, -4.5, mover(b, V3(0, 0, 9), pick(d, 2.4, 1.9, 1.5), i * 0.4))
+	end
+	function CELLS.crusher(b, d, x, i)
+		b:at(4, 6, 13, x, 15.5, 0, mover(b, V3(0, -9, 0), pick(d, 2.4, 2, 1.6), i * 0.3))
+	end
+	function CELLS.laser(b, d, x, i)
+		b:at(0.6, WALL_HEIGHT, 13, x, WALL_HEIGHT, 0, { kill = true, transparency = 0.25, name = "Laser", tags = { "Blinker" }, attributes = { BlinkOn = pick(d, 1.4, 1.5, 1.6), BlinkOff = pick(d, 2, 1.6, 1.3), BlinkDelay = i * 0.9 } })
+	end
+	function CELLS.spin(b, d, x, i)
+		b:at(9, 1, 1, x, 1.3, 0, { kill = true, name = "SpinnerBar", tags = { "Spinner" }, attributes = { SpinSpeed = pick(d, 60, 85, 110) * (i % 2 == 0 and -1 or 1) } })
+	end
+	local roads = ({
+		{
+			{ "cross", "right", "thick", "strip" },
+			{ "lowbar", "cross", "hurdle", "middle" },
+			{ "right", "left", "thick", "left" },
+			{ "spin", "crusher", "laser" },
+		},
+		{
+			{ "gate", "right", "middle", "hurdle" },
+			{ "beam", "dots", "middle", "right" },
+			{ "right", "lowbar", "dots", "lowbar" },
+			{ "spin", "laser", "slide", "spin" },
+		},
+		{
+			{ "lowbar", "gate", "dots", "hurdle", "middle" },
+			{ "cross", "middle", "cross", "hole", "beam" },
+			{ "beam", "gate", "dots", "gate", "middle" },
+			{ "spin", "laser", "spin", "crusher" },
+		},
+	})[d]
+	local sections = t.sections or roads[b.stageNumber % #roads + 1]
+	for _, name in sections do
+		assert(name == "hole" or name == "beam" or CELLS[name], "mixedRoad: unknown section '" .. tostring(name) .. "'")
+	end
+	local x = 2
+	for i, name in sections do
+		if name == "hole" then
+			local half = 6 - pick(d, 4, 5.5, 6.8) / 2
+			b:at(half, 1, 13, x + half / 2, 0, 0, { color = b:tone(i), name = "Road" })
+			b:at(half, 1, 13, x + 12 - half / 2, 0, 0, { color = b:tone(i), name = "Road" })
+		elseif name == "beam" then
+			b:at(2, 1, 13, x + 1, 0, 0, { color = b:tone(i), name = "Road" })
+			b:at(8, 1, pick(d, 2.4, 1.9, 1.5), x + 6, 0, 0, { color = b:accentColor(), name = "Beam" })
+			b:at(2, 1, 13, x + 11, 0, 0, { color = b:tone(i), name = "Road" })
+		else
+			b:at(12, 1, 13, x + 6, 0, 0, { color = b:tone(i), name = "Road" })
+			CELLS[name](b, d, x + 7, i)
+		end
+		x += 12
+	end
+	b:at(3, 1, 13, x + 1.5, 0, 0, { color = b:accentColor(), name = "Road" })
+	b:go(x + 3)
+end
+
+function OBSTACLES.beamRoute(b, d, t)
+	-- A thin route made of pieces.
+	t = t or {}
+	local routes = ({
+		{
+			{ "beam", "gap", "bendL", "pad", "bendR" },
+			{ "bendL", "stones", "bendR", "pad", "beam" },
+		},
+		{
+			{ "bendR", "gap", "pad", "beam", "stones" },
+			{ "stones", "bendR", "pad", "bendL", "bendR" },
+		},
+		{
+			{ "stones", "pad", "bendL", "pad", "bendL", "beam" },
+			{ "bendL", "gap", "bendL", "bendR", "stones", "bendR" },
+		},
+	})[d]
+	local sections = t.sections or routes[b.stageNumber % #routes + 1]
+	local w, x = pick(d, 2.4, 2, 1.6), 1
+	for i, name in sections do
+		local look = { color = b:tone(i), name = "Beam" }
+		if name == "beam" then
+			b:at(10, 1, w, x + 5, 0, 0, look)
+			x += 10
+		elseif name == "bump" then
+			b:at(12, 1, w, x + 6, 0, 0, look)
+			b:at(1, 0.8, w, x + 6, 0.8, 0, { kill = true })
+			x += 12
+		elseif name == "bendL" or name == "bendR" then
+			local z = name == "bendL" and -6 or 6
+			b:at(w, 0.98, 6 + w, x + w / 2, -0.01, z / 2, look)
+			b:at(9, 1, w, x + w + 4.5, 0, z, { color = b:tone(i), name = "Beam" })
+			b:at(w, 0.98, 6 + w, x + 1.5 * w + 9, -0.01, z / 2, { color = b:tone(i), name = "Beam" })
+			x += 9 + 2 * w
+		elseif name == "stones" then
+			for k = 1, 3 do
+				x += HOP[d] - 0.7 + 1.9
+				b:disc(3.8, 1, x, 0, k % 2 == 0 and 1 or -1, { color = b:rainbow(i + k), name = "Stone" })
+				x += 1.9
+			end
+			x += HOP[d] - 1.5
+		elseif name == "gap" then
+			x += HOP[d] - 0.5
+		elseif name == "pad" then
+			b:at(5, 1, 7, x + 2.5, 0, 0, { color = b:accentColor() })
+			x += 5
+		else
+			error("beamRoute: unknown section '" .. tostring(name) .. "'")
+		end
+	end
+	b:at(4, 1, 8, x + 2, 0, 0, { color = b:accentColor() })
+	b:go(x + 4)
 end

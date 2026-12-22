@@ -1,6 +1,6 @@
 # Obstacles and stage planning
 
-Contents: what makes it feel like a classic obby, the obstacle list, planning the stages, example plans,
+Contents: what makes it feel like a classic obby, the obstacle list, options, planning the stages, example plans,
 adding a new obstacle.
 
 ## What makes it feel like a classic obby
@@ -22,10 +22,10 @@ Use the exact names in the build spec. Every obstacle takes a difficulty: 1 (eas
 Harder means smaller platforms, bigger gaps, thinner beams and faster movement, always within what a default
 character can do.
 
-There are 103, in groups by what they feel like. The ones marked + live in `scripts/ObbyObstacles.luau`, the rest
+There are 111, in groups by what they feel like. The ones marked + live in `scripts/ObbyObstacles.luau`, the rest
 in `scripts/ObbyBuilder.luau`; `scripts/make_build.py` finds them in either file.
 
-### Platforms to jump across (34)
+### Platforms to jump across (35)
 
 | Name | What the player does | Good from |
 |---|---|---|
@@ -63,8 +63,9 @@ in `scripts/ObbyBuilder.luau`; `scripts/make_build.py` finds them in either file
 | `roofHops` + | Lands on the ridges of little roofs | Middle |
 | `beamHops` + | Jumps from one short beam to the next | Middle |
 | `dominoTops` + | Hops across the thin tops of giant dominoes | Late |
+| `padMix` + | Jumps platforms of any shape along any path (options) | Any |
 
-### Paths, beams and bridges (20)
+### Paths, beams and bridges (22)
 
 | Name | What the player does | Good from |
 |---|---|---|
@@ -88,8 +89,10 @@ in `scripts/ObbyBuilder.luau`; `scripts/make_build.py` finds them in either file
 | `wireGrid` + | Walks a grid of thin beams around red blocks | Middle |
 | `snakeBeam` + | Follows a thin beam that wiggles like a snake | Middle |
 | `glassPath` + | Follows a path that is almost invisible | Middle |
+| `railGates` + | Hops between four or more rails to the one each red gate leaves open (options) | Middle |
+| `beamRoute` + | Follows a thin route of beams, bends, gaps and stones (options) | Middle |
 
-### Pick the right way (5)
+### Pick the right way (9)
 
 | Name | What the player does | Good from |
 |---|---|---|
@@ -98,6 +101,10 @@ in `scripts/ObbyBuilder.luau`; `scripts/make_build.py` finds them in either file
 | `honeycomb` + | Finds the safe way through hexagons, some of them red | Early |
 | `glassBridge` + | Picks the glass tile that holds; the other one drops you | Middle |
 | `conveyorSwitch` + | Finds the one belt out of three that goes forward | Middle |
+| `trapPaths` + | Picks one of several long paths; the wrong ones drop them partway (options) | Early |
+| `trapFloors` + | Picks the floor that holds in each row; the others let them fall (options) | Early |
+| `doorRows` + | Finds the open door in rows of two or more (options) | Early |
+| `tileLanes` + | Finds the safe lane between red tiles, four or more lanes wide (options) | Early |
 
 ### Climbs (18)
 
@@ -122,7 +129,7 @@ in `scripts/ObbyBuilder.luau`; `scripts/make_build.py` finds them in either file
 | `trussHops` + | Jumps from the top of one tower onto the ladder of the next | Middle |
 | `leapOfFaith` + | Climbs up, then drops onto a pad in a red square | Middle |
 
-### Red to dodge (10)
+### Red to dodge (11)
 
 | Name | What the player does | Good from |
 |---|---|---|
@@ -136,6 +143,7 @@ in `scripts/ObbyBuilder.luau`; `scripts/make_build.py` finds them in either file
 | `redPillars` | Weaves between tall red poles | Middle |
 | `lowRedBars` + | Jumps the bars on the floor but not under the ones in the air | Middle |
 | `redWindows` + | Jumps through openings in red walls | Middle |
+| `mixedRoad` + | Runs a road of different sections: strips, gates, hurdles, holes, lasers and more (options) | Any |
 
 ### Moving parts (16)
 
@@ -158,13 +166,36 @@ in `scripts/ObbyBuilder.luau`; `scripts/make_build.py` finds them in either file
 | `rollingReds` + | Jumps over red rollers coming toward them | Late |
 | `spinnerAlley` + | Gets past three spinning red bars in a row | Late |
 
+## Options
+
+These eight types work without options and already differ from stage to stage. Add `options` to a stage to choose, for
+example `{ difficulty = 2, obstacles = { "trapPaths" }, options = { choices = 4 } }`. Which door, path, floor, lane or rail
+is safe depends on the stage number, so using a type again gives a new answer.
+
+| Name | Options |
+|---|---|
+| `trapPaths` | `choices` 2 to 4, `parts` 1 to 3 (how many times to choose) |
+| `trapFloors` | `choices` 2 to 4, `rows` 3 to 7, `rest = true` (a safe strip between rows), `glass = true`, `rise` 1.5 (climbs; up to 2 with 2 choices) |
+| `doorRows` | `choices` 2 to 5, `rows` 1 to 6 |
+| `tileLanes` | `lanes` 3 to 5, `rows` 4 to 8 |
+| `railGates` | `rails` 2, 4 or 5, `gates` 2 to 4 |
+| `padMix` | `shape`: square, disc, hex, star, post, cube, frame, target, bar, fade. `path`: straight, zigzag, wide, wave, arc, up, down, hill, bumpy. `count` 4 to 7, `lava = true` |
+| `mixedRoad` | `sections`, 3 to 5 of: strip, thick, left, right, middle, gate, cross, dots, hurdle, lowbar, hole, beam, slide, crusher, laser, spin |
+| `beamRoute` | `sections`, 5 or 6 of: beam, bump, bendL, bendR, stones, gap, pad |
+
+- Don't use the `bar` shape with the `wide` or `arc` path; the jumps get too far.
+- In `beamRoute`, don't put `bump` right after `gap` or `stones`, don't put `gap` next to `stones`, and don't start or end with `gap`.
+- In `mixedRoad`, don't mix the moving sections (slide, crusher, laser, spin) with the others.
+- Stages with 4 or more choices, or 5 lanes or rails, are wide. Put them in the middle of a side, not next to a turn.
+
 ## Planning the stages
 
 - **Ramp the difficulty.** Roughly the first third at difficulty 1, the middle third at 2, the last third
   at 3. For "easy", cap it at 2; for "hard", start at 2 and reach 3 by the middle.
 - **One obstacle per stage.** Combine two only in the last few stages of a hard or long course.
-- **Variety.** Never use the same obstacle twice while there are unused ones; with 103 to choose from, even a
-  100-stage obby doesn't need repeats. Take each stage from a different group than the one before, and mix well-known
+- **Variety.** Never use the same obstacle twice while there are unused ones; with 111 to choose from, even a
+  100-stage obby doesn't need repeats. For longer courses, repeat a type at another
+  difficulty or with other options. Take each stage from a different group than the one before, and mix well-known
   ones with surprising ones instead of always starting from the top of the list.
 - **Match the theme.** Pick shapes that suit it: `flowerPads`, `lilyPads` and `mushroomHops` for a garden,
   `palmTops` for an island, `pianoKeys` for music, `heartPads` for candy, `laserGates` and `blinkPads` for space.

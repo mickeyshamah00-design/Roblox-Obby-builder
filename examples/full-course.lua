@@ -1,4 +1,4 @@
--- The full 116-stage obby: every obstacle type once or more, for playtesting them all.
+-- The full 116-stage obby: 103 of the obstacle types, for playtesting them.
 -- Build it with: python scripts/make_build.py examples/full-course.lua > build.luau
 return ObbyBuilder.build({
 	theme = "Classic",

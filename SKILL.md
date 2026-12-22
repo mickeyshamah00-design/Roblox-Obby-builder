@@ -1,6 +1,6 @@
 ---
 name: roblox-obby-builder
-description: Builds a complete, playable obby (obstacle course) directly in the user's open Roblox Studio place, with a theme of their choice or a classic rainbow look. The course floats in the sky and winds up and around. It includes 103 kinds of obstacles (kill bricks, ball jumps, lava stones, tightropes, truss climbs, spinners, pick-the-right-door, wall hops, trampolines, lasers, moving and disappearing platforms and more), animated checkpoints, a stage leaderboard, saved progress, a finish line, bold saturated colors, a playtest and a plain-language handover. Use this whenever someone wants to make, build or create an obby, obstacle course or parkour course in Roblox, or a "stages with checkpoints" game, even if they just say "make me a Roblox game" and an obby fits, or want to change, extend or re-theme an obby this skill built.
+description: Builds a complete, playable obby (obstacle course) directly in the user's open Roblox Studio place, with a theme of their choice or a classic rainbow look. The course floats in the sky and winds up and around. It includes 111 kinds of obstacles (kill bricks, ball jumps, lava stones, tightropes, truss climbs, spinners, pick-the-right-door, wall hops, trampolines, lasers, moving and disappearing platforms and more), animated checkpoints, a stage leaderboard, saved progress, a finish line, bold saturated colors, a playtest and a plain-language handover. Use this whenever someone wants to make, build or create an obby, obstacle course or parkour course in Roblox, or a "stages with checkpoints" game, even if they just say "make me a Roblox game" and an obby fits, or want to change, extend or re-theme an obby this skill built.
 ---
 
 # Roblox Obby Builder
@@ -16,14 +16,14 @@ rewriting them is the most common way an obby ends up with impossible jumps or b
 | File | What it is | How it's used |
 |---|---|---|
 | `scripts/ObbyBuilder.luau` | Builds the whole map from a short stage list; holds 29 obstacles | Run in Studio with `execute_luau` |
-| `scripts/ObbyObstacles.luau` | 74 more obstacles | Added to the builder when the plan uses them |
+| `scripts/ObbyObstacles.luau` | 82 more obstacles | Added to the builder when the plan uses them |
 | `scripts/make_build.py` | Puts together the builder and just the obstacles a plan uses | Run on your side before Step 4 |
 | `scripts/ObbyServer.server.luau` | Checkpoints, respawning, kill bricks, finish, Stage leaderboard, saving | Installed as a Script in ServerScriptService |
 | `scripts/ObbyMechanics.server.luau` | Spinners, moving, fading, blinking and conveyor parts | Installed as a Script in ServerScriptService |
 | `scripts/ObbyHUD.client.luau` | Stage counter, "YOU WIN!" banner, checkpoint effects, the arrow over the next checkpoint and trampolines | Installed as a LocalScript in StarterPlayer > StarterPlayerScripts |
 | `scripts/ObbyCheck.luau` | Checks the finished setup | Run in Studio with `execute_luau` (Edit) |
 | `scripts/ObbyPlaytestCheck.luau` | Tests checkpoints, kill bricks, respawning and moving parts in a running game | Run with `execute_luau` on the Server during a playtest |
-| `examples/full-course.lua` | A ready plan with 116 stages that uses every obstacle | Use as the plan when the user wants to try every obstacle |
+| `examples/full-course.lua` | A ready plan with 116 stages that uses 103 of the obstacles | Use as the plan when the user wants to try most of them |
 | `references/obstacles.md` | The obstacle list and how to plan the stages | Read before planning |
 | `references/themes.md` | Built-in themes, custom themes and color rules | Read before picking colors |
 
@@ -85,6 +85,7 @@ return ObbyBuilder.build({
 		{ difficulty = 1, obstacles = { "jumps" } },
 		{ difficulty = 1, obstacles = { "killBrickPath" } },
 		{ difficulty = 2, obstacles = { "ballJumps" } },
+		{ difficulty = 2, obstacles = { "trapPaths" }, options = { choices = 3 } }, -- a few types take options
 		-- one entry per stage
 	},
 	replace = false,   -- true only after the user agreed to rebuild an existing obby

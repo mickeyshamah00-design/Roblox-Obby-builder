@@ -10,6 +10,7 @@ ObbyObstacles.luau) to execute_luau, then add ONE build call at the very end:
 		stages = {
 			{ difficulty = 1, obstacles = { "jumps" } },
 			{ difficulty = 1, obstacles = { "ballJumps" } },
+			-- some types take options: { difficulty = 2, obstacles = { "trapPaths" }, options = { choices = 3 } },
 			-- ...
 		},
 		replace = false,              -- true rebuilds over an existing Workspace.Obby (ask the user first)
@@ -902,7 +903,7 @@ function ObbyBuilder.build(spec)
 			sideStart = b:worldTop()
 		end
 		for _, name in stage.obstacles do
-			OBSTACLES[name](b, stage.difficulty)
+			OBSTACLES[name](b, stage.difficulty, stage.options)
 		end
 		local need = SIDE_CLIMB - (b:worldTop() - sideStart)
 		if isTurn(i + 1) and need > 0 then
