@@ -80,7 +80,7 @@ end
 
 -- How many of each special part there are, for the handover
 local tagCounts = {}
-for _, tag in { "KillBrick", "Spinner", "Mover", "Fading", "Conveyor" } do
+for _, tag in { "KillBrick", "Spinner", "Mover", "Fading", "Conveyor", "Blinker", "Bouncer" } do
 	table.insert(tagCounts, tag .. "=" .. #CollectionService:GetTagged(tag))
 end
 ok("Tagged parts: " .. table.concat(tagCounts, ", "))

@@ -1,6 +1,6 @@
 ---
 name: roblox-obby-builder
-description: Builds a complete, playable obby (obstacle course) directly in the user's open Roblox Studio place, with a theme of their choice or a classic rainbow look. The course floats in the sky and winds up and around. It includes 29 classic obstacles (kill bricks, ball jumps, lava stones, tightropes, truss climbs, spinners, pick-the-right-door, wall hops, moving and disappearing platforms and more), animated checkpoints, a stage leaderboard, saved progress, a finish line, bold saturated colors, a playtest and a plain-language handover. Use this whenever someone wants to make, build or create an obby, obstacle course or parkour course in Roblox, or a "stages with checkpoints" game, even if they just say "make me a Roblox game" and an obby fits, or want to change, extend or re-theme an obby this skill built.
+description: Builds a complete, playable obby (obstacle course) directly in the user's open Roblox Studio place, with a theme of their choice or a classic rainbow look. The course floats in the sky and winds up and around. It includes 103 kinds of obstacles (kill bricks, ball jumps, lava stones, tightropes, truss climbs, spinners, pick-the-right-door, wall hops, trampolines, lasers, moving and disappearing platforms and more), animated checkpoints, a stage leaderboard, saved progress, a finish line, bold saturated colors, a playtest and a plain-language handover. Use this whenever someone wants to make, build or create an obby, obstacle course or parkour course in Roblox, or a "stages with checkpoints" game, even if they just say "make me a Roblox game" and an obby fits, or want to change, extend or re-theme an obby this skill built.
 ---
 
 # Roblox Obby Builder
@@ -15,10 +15,12 @@ rewriting them is the most common way an obby ends up with impossible jumps or b
 
 | File | What it is | How it's used |
 |---|---|---|
-| `scripts/ObbyBuilder.luau` | Builds the whole map from a short stage list | Run in Studio with `execute_luau` |
+| `scripts/ObbyBuilder.luau` | Builds the whole map from a short stage list; holds 29 obstacles | Run in Studio with `execute_luau` |
+| `scripts/ObbyObstacles.luau` | 74 more obstacles | Added to the builder when the plan uses them |
+| `scripts/make_build.py` | Puts together the builder and just the obstacles a plan uses | Run on your side before Step 4 |
 | `scripts/ObbyServer.server.luau` | Checkpoints, respawning, kill bricks, finish, Stage leaderboard, saving | Installed as a Script in ServerScriptService |
-| `scripts/ObbyMechanics.server.luau` | Spinners, moving, fading and conveyor parts | Installed as a Script in ServerScriptService |
-| `scripts/ObbyHUD.client.luau` | Stage counter, "YOU WIN!" banner, checkpoint effects and the arrow over the next checkpoint | Installed as a LocalScript in StarterPlayer > StarterPlayerScripts |
+| `scripts/ObbyMechanics.server.luau` | Spinners, moving, fading, blinking and conveyor parts | Installed as a Script in ServerScriptService |
+| `scripts/ObbyHUD.client.luau` | Stage counter, "YOU WIN!" banner, checkpoint effects, the arrow over the next checkpoint and trampolines | Installed as a LocalScript in StarterPlayer > StarterPlayerScripts |
 | `scripts/ObbyCheck.luau` | Checks the finished setup | Run in Studio with `execute_luau` (Edit) |
 | `scripts/ObbyPlaytestCheck.luau` | Tests checkpoints, kill bricks, respawning and moving parts in a running game | Run with `execute_luau` on the Server during a playtest |
 | `references/obstacles.md` | The obstacle list and how to plan the stages | Read before planning |
@@ -53,7 +55,7 @@ ask about the rest in one short message:
 
 - **Theme:** their own idea (anything: space, candy, pizza, their favourite colors), or a **basic classic
   obby**. If they're unsure, offer three quick theme ideas plus "classic". Classic is the default.
-- **Length:** number of stages. Default 10; 5 to 30 is a sensible range.
+- **Length:** number of stages. Default 10; 5 to 30 is a sensible range, up to 100 if they want a really long one.
 - **Difficulty:** easy, normal (default) or hard.
 
 If the request already covers these, or the user says "just build it", don't ask: go with defaults.
@@ -72,7 +74,7 @@ Read `references/obstacles.md` and `references/themes.md`. Then:
 
 ## Step 4: Build the map
 
-Read `scripts/ObbyBuilder.luau` and call `execute_luau` with its full contents followed by one build call:
+Write the build call to a file, for example `plan.lua`:
 
 ```lua
 return ObbyBuilder.build({
@@ -88,8 +90,15 @@ return ObbyBuilder.build({
 })
 ```
 
-The file is long (about 30 KB). You may leave out comment lines to shorten what you send, but don't change
-any code. It checks the whole plan before placing anything, so a typo gives a clear error and leaves nothing half-built.
+Then run `python scripts/make_build.py plan.lua > build.luau` and send the contents of `build.luau` to
+`execute_luau`. It holds the builder, only the obstacles this plan uses, and the build call, so it is about 14 KB plus
+roughly half a KB per obstacle instead of everything. Copy it exactly.
+
+If you can't run Python, send `scripts/ObbyBuilder.luau` yourself followed by the build call. For every obstacle
+marked + in `obstacles.md`, also copy its function from `scripts/ObbyObstacles.luau` to just above the line
+`ObbyBuilder.OBSTACLES = OBSTACLES`. You may leave out comments and obstacles the plan doesn't use.
+
+The builder checks the whole plan before placing anything, so a typo gives a clear error and leaves nothing half-built.
 It also hides the template's Baseplate, turns off other spawn points so players start on stage 1, and applies
 the theme's sky and lighting. It returns a one-line summary; keep it for the handover. If the summary lists
 stages passing too close, change `turnEvery` or add a `trussClimb` or `risingJumps`, and rebuild.
@@ -194,7 +203,8 @@ I'll finish the playtest"). Never present an unfinished build as ready.
 
 - **Add, remove or reorder stages, change difficulty or theme:** edit the stage list and rebuild with
   `replace = true` (ask first if the user may have hand-edited the obby, since rebuilding replaces it). The
-  scripts don't need reinstalling, because they work by tags.
+  scripts work by tags, so they normally stay as they are. If the obby was built with an older version of this skill
+  (its ObbyMechanics doesn't mention "Blinker"), install all three again so trampolines, lasers and blinking pads work.
 - **Small tweaks** (one color, one spinner's speed): change that part directly and tell the user what you
   changed.
 - **Saved progress** survives rebuilds. If the obby gets shorter, players return to the highest checkpoint

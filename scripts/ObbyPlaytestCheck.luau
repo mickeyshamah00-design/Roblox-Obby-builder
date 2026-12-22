@@ -134,10 +134,23 @@ for _, tag in { "Spinner", "Mover" } do
 	end
 end
 
+local blinker = CollectionService:GetTagged("Blinker")[1]
+if blinker then
+	local before = blinker.CanTouch
+	if waitFor(function()
+		return blinker.CanTouch ~= before
+	end, 8) then
+		ok("Blinking parts switch on and off")
+	else
+		fix("Blinking parts are not switching (is ObbyMechanics running?)")
+	end
+end
+
 -- 3. A kill brick resets the player, who comes back at their checkpoint
 local killBrick
 for _, part in CollectionService:GetTagged("KillBrick") do
-	if part.Name == "KillBrick" or part.Name == "Lava" then
+	local still = not (part:HasTag("Mover") or part:HasTag("Blinker"))
+	if still and (part.Name == "KillBrick" or part.Name == "Lava") then
 		killBrick = part
 		break
 	end
@@ -168,7 +181,13 @@ if killBrick then
 end
 
 -- 4. Moving platforms carry the player
-local mover = CollectionService:GetTagged("Mover")[1]
+local mover
+for _, part in CollectionService:GetTagged("Mover") do
+	if not part:HasTag("KillBrick") then -- red ones aren't for standing on
+		mover = part
+		break
+	end
+end
 if mover then
 	useStageOf(mover)
 	local c = dropOnto(mover)

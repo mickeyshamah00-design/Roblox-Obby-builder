@@ -1,7 +1,8 @@
 --[[
 ObbyBuilder: builds a complete, themed obby into Workspace.Obby.
 
-HOW TO RUN: send this whole file to execute_luau, then add ONE build call at the very end:
+HOW TO RUN: use make_build.py, or send this whole file (plus the functions your plan needs from
+ObbyObstacles.luau) to execute_luau, then add ONE build call at the very end:
 
 	return ObbyBuilder.build({
 		theme = "Classic",            -- a name from ObbyBuilder.THEMES, or a custom theme table
@@ -40,10 +41,14 @@ local GAP = { 4, 6, 8 } -- empty space between platforms on flat jumps
 local RISE = { 2, 3, 4 } -- height gained per rising jump
 local PLATFORM = { 6, 5, 4 } -- size of single jump platforms
 
--- Every side climbs at least this much before the turn, so later laps pass well above earlier ones.
 -- Height of walls above where the player stands. Characters pull themselves up onto edges, so they can get on
 -- top of anything up to about 11 studs high. Keep this well above that.
 local WALL_HEIGHT = 16
+local HOP = { 3.5, 5, 6.5 } -- gap between small or oddly shaped platforms
+local function pick(difficulty, easy, medium, hard)
+	return difficulty == 1 and easy or difficulty == 2 and medium or hard
+end
+-- Every side climbs at least this much before the turn, so later laps pass well above earlier ones.
 local SIDE_CLIMB = 10
 
 ObbyBuilder.THEMES = {
@@ -102,6 +107,11 @@ end
 function Build:accentColor()
 	local colors = self.theme.platforms
 	return colors[self.stageNumber % #colors + 1]
+end
+
+function Build:rainbow(i)
+	local colors = self.theme.platforms
+	return colors[(i - 1) % #colors + 1]
 end
 
 function Build:worldTop()
@@ -166,6 +176,33 @@ function Build:lava(fromX, toX, topY)
 		cframe = CFrame.new((fromX + toX) / 2, topY - 0.5, 0),
 		name = "Lava",
 	})
+end
+
+-- Places a part by the middle of its top face, measured from the cursor: x forward, top up, z right.
+-- opts can also hold yaw, lean (sideways) and pitch (uphill) in degrees, and kill = true for red parts.
+function Build:at(sizeX, sizeY, sizeZ, x, top, z, opts)
+	opts = opts or {}
+	opts.size = V3(sizeX, sizeY, sizeZ)
+	opts.cframe = CFrame.new(self.cursor.X + x, self.cursor.Y + top, z)
+		* CFrame.Angles(0, math.rad(opts.yaw or 0), 0)
+		* CFrame.Angles(math.rad(opts.lean or 0), 0, 0)
+		* CFrame.Angles(0, 0, math.rad(opts.pitch or 0))
+		* CFrame.new(0, -sizeY / 2, 0)
+	return opts.kill and self:kill(opts) or self:part(opts)
+end
+
+-- A flat round disc, placed the same way as Build:at.
+function Build:disc(diameter, thickness, x, top, z, opts)
+	opts = opts or {}
+	opts.shape = Enum.PartType.Cylinder
+	opts.size = V3(thickness, diameter, diameter)
+	opts.cframe = CFrame.new(self.cursor.X + x, self.cursor.Y + top - thickness / 2, z) * CFrame.Angles(0, 0, math.rad(90))
+	return opts.kill and self:kill(opts) or self:part(opts)
+end
+
+-- Moves the cursor to the far end of an obstacle.
+function Build:go(x, up)
+	self.cursor = V3(self.cursor.X + x, self.cursor.Y + (up or 0), 0)
 end
 
 function Build:beginStage(number, name)
@@ -829,7 +866,7 @@ function ObbyBuilder.build(spec)
 		assert(type(stage.obstacles) == "table" and #stage.obstacles > 0, "Stage " .. i .. " has no obstacles")
 		assert(stage.difficulty == 1 or stage.difficulty == 2 or stage.difficulty == 3, "Stage " .. i .. ": difficulty must be 1, 2 or 3")
 		for _, name in stage.obstacles do
-			assert(OBSTACLES[name], "Stage " .. i .. ": unknown obstacle '" .. tostring(name) .. "'. Known: " .. obstacleNames())
+			assert(OBSTACLES[name], "Stage " .. i .. ": unknown obstacle '" .. tostring(name) .. "' (extra ones are in ObbyObstacles.luau). Known: " .. obstacleNames())
 		end
 	end
 

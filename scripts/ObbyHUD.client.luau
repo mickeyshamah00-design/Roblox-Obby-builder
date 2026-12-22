@@ -3,6 +3,7 @@
 --   * checkpoint pads: white = not reached yet, green = reached (each player sees their own)
 --   * the effect when you reach one: the pad turns green, a white square twists out and fades,
 --     sparkles, a short ping, and the floating arrow moves on to the next checkpoint
+--   * trampolines (parts tagged Bouncer)
 -- Installed by the roblox-obby-builder skill as a LocalScript in StarterPlayer > StarterPlayerScripts.
 
 local Players = game:GetService("Players")
@@ -180,6 +181,28 @@ stage.Changed:Connect(function(value)
 end)
 workspace:GetAttributeChangedSignal("ObbyTotalStages"):Connect(refresh)
 refresh()
+
+-- Trampolines: a part tagged Bouncer throws this player BounceHeight studs into the air.
+local lastBounce = 0
+RunService.Heartbeat:Connect(function()
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not (root and humanoid and humanoid.Health > 0) or os.clock() - lastBounce < 0.25 then
+		return
+	end
+	local params = RaycastParams.new()
+	params.FilterDescendantsInstances = { character }
+	local legs = humanoid.HipHeight > 0 and humanoid.HipHeight or 2
+	local hit = workspace:Raycast(root.Position, Vector3.new(0, -(root.Size.Y / 2 + legs + 0.8), 0), params)
+	local velocity = root.AssemblyLinearVelocity
+	if hit and CollectionService:HasTag(hit.Instance, "Bouncer") and velocity.Y < 5 then
+		lastBounce = os.clock()
+		local height = hit.Instance:GetAttribute("BounceHeight") or 20
+		humanoid:ChangeState(Enum.HumanoidStateType.Freefall)
+		root.AssemblyLinearVelocity = Vector3.new(velocity.X, math.sqrt(2 * workspace.Gravity * height), velocity.Z)
+	end
+end)
 
 ReplicatedStorage:WaitForChild("ObbyWin").OnClientEvent:Connect(function()
 	winLabel.Visible = true
