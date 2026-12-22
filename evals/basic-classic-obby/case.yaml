@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: basic-classic-obby
+expected_outcome: |
+  A classic rainbow obby (default 10 stages, difficulty ramping from 1 to 3) is built without asking unnecessary questions, scripts are installed, checks and playtest pass, and the handover explains how to play and edit it.

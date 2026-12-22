@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: custom-pizza-theme-hard
+expected_outcome: |
+  A 12-stage hard obby is built with a custom pizza theme of bold, saturated colors that avoid the red/green safety colors, difficulty starts at 2 and reaches 3 by the middle, scripts are installed, checks and playtest pass, and the handover is beginner-friendly.
