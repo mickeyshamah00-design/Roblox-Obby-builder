@@ -23,6 +23,7 @@ rewriting them is the most common way an obby ends up with impossible jumps or b
 | `scripts/ObbyHUD.client.luau` | Stage counter, "YOU WIN!" banner, checkpoint effects, the arrow over the next checkpoint and trampolines | Installed as a LocalScript in StarterPlayer > StarterPlayerScripts |
 | `scripts/ObbyCheck.luau` | Checks the finished setup | Run in Studio with `execute_luau` (Edit) |
 | `scripts/ObbyPlaytestCheck.luau` | Tests checkpoints, kill bricks, respawning and moving parts in a running game | Run with `execute_luau` on the Server during a playtest |
+| `examples/full-course.lua` | A ready plan with 116 stages that uses every obstacle | Use as the plan when the user wants to try every obstacle |
 | `references/obstacles.md` | The obstacle list and how to plan the stages | Read before planning |
 | `references/themes.md` | Built-in themes, custom themes and color rules | Read before picking colors |
 

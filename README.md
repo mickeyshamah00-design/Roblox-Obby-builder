@@ -33,6 +33,7 @@ Save your place before you playtest, and play the course through yourself to see
 |---|---|
 | `SKILL.md` | The instructions Claude follows |
 | `scripts/` | The Roblox scripts that build, run and check the obby |
+| `examples/` | The plan for a full 116-stage course that uses every obstacle type |
 | `references/` | Guides to the 103 obstacle types and the themes |
 | `evals/` | Test prompts for checking the skill |
 | `roblox-obby-builder.skill` | The packaged skill, ready to install |

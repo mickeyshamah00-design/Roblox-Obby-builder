@@ -9,6 +9,9 @@ local CollectionService = game:GetService("CollectionService")
 local DataStoreService = game:GetService("DataStoreService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+-- Seconds between dying and coming back. Roblox's own default is several seconds, too slow for an obby.
+Players.RespawnTime = 0.5
+
 local winEvent = ReplicatedStorage:FindFirstChild("ObbyWin")
 if not winEvent then
 	winEvent = Instance.new("RemoteEvent")
