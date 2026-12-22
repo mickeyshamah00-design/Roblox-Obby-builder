@@ -162,7 +162,11 @@ watchTag("Checkpoint", function(part)
 	part.Touched:Connect(function(hit)
 		local character = characterFromHit(hit)
 		local player = character and Players:GetPlayerFromCharacter(character)
-		local stage = player and stageValue(player)
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		if not (player and humanoid and humanoid.Health > 0) then
+			return -- the body of a player who just died can land here; that must not count
+		end
+		local stage = stageValue(player)
 		if stage and number > stage.Value then
 			stage.Value = number
 		end

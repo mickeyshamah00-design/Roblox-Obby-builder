@@ -11,6 +11,8 @@ adding a new obstacle.
   slowly go up and around and can look down on the stages they've beaten. The builder does this for you.
 - **Touching red or falling resets you at once.** There is no health bar and no partial damage.
 - **Open on all sides.** Never box the course in with walls or ceilings. Single walls to go around are fine.
+- **Walls too tall to climb.** Characters pull themselves up onto edges, so they can get on top of anything up to
+  about 11 studs high. The builder makes its walls 16 studs tall; do the same for any wall you add yourself.
 - **Clean, smooth, bright blocks.** No studs or busy textures. Each stage has one strong color and a lighter
   tone of it, so it stands apart from its neighbours.
 

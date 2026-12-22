@@ -41,6 +41,9 @@ local RISE = { 2, 3, 4 } -- height gained per rising jump
 local PLATFORM = { 6, 5, 4 } -- size of single jump platforms
 
 -- Every side climbs at least this much before the turn, so later laps pass well above earlier ones.
+-- Height of walls above where the player stands. Characters pull themselves up onto edges, so they can get on
+-- top of anything up to about 11 studs high. Keep this well above that.
+local WALL_HEIGHT = 16
 local SIDE_CLIMB = 10
 
 ObbyBuilder.THEMES = {
@@ -201,7 +204,7 @@ function Build:checkpoint(number, turn)
 	})
 	local pad = self:part({
 		className = number == 1 and "SpawnLocation" or nil,
-		size = V3(8, 0.3, 8),
+		size = V3(5, 0.3, 5),
 		cframe = CFrame.new(0, 0.15, 0),
 		color = PAD_COLOR,
 		material = Enum.Material.Neon,
@@ -212,7 +215,7 @@ function Build:checkpoint(number, turn)
 	end
 	local function bar(length, cframe)
 		self:part({
-			size = V3(length, 0.1, 0.9),
+			size = V3(length, 0.1, 0.5625),
 			cframe = cframe,
 			color = rgb(40, 45, 70),
 			material = Enum.Material.SmoothPlastic,
@@ -220,12 +223,13 @@ function Build:checkpoint(number, turn)
 			name = "Arrow",
 		})
 	end
-	bar(4.4, CFrame.new(-0.2, 0.32, 0))
-	bar(3, CFrame.new(1.1, 0.33, -1) * CFrame.Angles(0, math.rad(-45), 0))
-	bar(3, CFrame.new(1.1, 0.34, 1) * CFrame.Angles(0, math.rad(45), 0))
-	-- The invisible trigger covers the whole plate, so nobody can run past a checkpoint without getting it.
+	bar(2.75, CFrame.new(-0.125, 0.32, 0))
+	bar(1.875, CFrame.new(0.6875, 0.33, -0.625) * CFrame.Angles(0, math.rad(-45), 0))
+	bar(1.875, CFrame.new(0.6875, 0.34, 0.625) * CFrame.Angles(0, math.rad(45), 0))
+	-- The invisible trigger is only as deep as the pad, so clipping the front edge of the plate doesn't count.
+	-- It is as wide as the plate, so nobody can run past a checkpoint without getting it.
 	self:part({
-		size = V3(12, 6, 12),
+		size = V3(5, 6, 12),
 		cframe = CFrame.new(0, 3, 0),
 		transparency = 1,
 		canCollide = false,
@@ -410,8 +414,8 @@ function OBSTACLES.wallWeave(b, d)
 	for i = 1, 4 do
 		local side = i % 2 == 0 and 1 or -1
 		b:part({
-			size = V3(1, 8, 9),
-			cframe = CFrame.new(startX + i * 7, y + 4, side * 2.5),
+			size = V3(1, WALL_HEIGHT, 9),
+			cframe = CFrame.new(startX + i * 7, y + WALL_HEIGHT / 2, side * 2.5),
 			color = b:accentColor(),
 			name = "Wall",
 		})
@@ -527,7 +531,12 @@ function OBSTACLES.wallLedge(b, d)
 	local length = ({ 14, 18, 22 })[d]
 	b:step(2, V3(6, 1, 14))
 	local x, y = b.cursor.X + length / 2, b.cursor.Y
-	b:part({ size = V3(length, 11, 6), cframe = CFrame.new(x, y + 4.5, 0), color = b:accentColor(), name = "Wall" })
+	b:part({
+		size = V3(length, WALL_HEIGHT + 1, 6),
+		cframe = CFrame.new(x, y + (WALL_HEIGHT - 1) / 2, 0),
+		color = b:accentColor(),
+		name = "Wall",
+	})
 	b:part({ size = V3(length, 1, ledge), cframe = CFrame.new(x, y - 0.5, 3 + ledge / 2), color = b:tone(2), name = "Ledge" })
 	b.cursor = V3(x + length / 2, y, 0)
 	b:step(0, V3(6, 1, 14))
@@ -549,7 +558,12 @@ function OBSTACLES.colorDoors(b, d)
 		for i = 0, doors do
 			b:part({ size = V3(1, 10, 1), cframe = CFrame.new(x, y + 5, i * 6 - doors * 3), color = b:accentColor(), name = "DoorFrame" })
 		end
-		b:part({ size = V3(1, 1, width), cframe = CFrame.new(x, y + 10.5, 0), color = b:accentColor(), name = "DoorFrame" })
+		b:part({
+			size = V3(1, WALL_HEIGHT - 10, width),
+			cframe = CFrame.new(x, y + (WALL_HEIGHT + 10) / 2, 0),
+			color = b:accentColor(),
+			name = "DoorFrame",
+		})
 		for i = 1, doors do
 			b:part({
 				size = V3(0.5, 10, 5),
@@ -591,7 +605,7 @@ function OBSTACLES.wallHops(b, d)
 			name = "Ledge",
 		})
 	end
-	local bottom, top = startY - 5, b.cursor.Y + 10
+	local bottom, top = startY - 5, b.cursor.Y + WALL_HEIGHT
 	b:part({
 		size = V3(b.cursor.X - startX - 2, top - bottom, 2),
 		cframe = CFrame.new((startX + 2 + b.cursor.X) / 2, (top + bottom) / 2, 3.5),
@@ -702,7 +716,10 @@ function OBSTACLES.railSwitch(b, d)
 		open = open == 0 and (random:NextInteger(0, 1) * 2 - 1) or 0
 		for lane = -1, 1 do
 			if lane ~= open then
-				b:kill({ size = V3(1, 8, w), cframe = CFrame.new(x + gate * 12, y + 4, lane * 5) })
+				b:kill({
+					size = V3(1, WALL_HEIGHT, w),
+					cframe = CFrame.new(x + gate * 12, y + WALL_HEIGHT / 2, lane * 5),
+				})
 			end
 		end
 	end

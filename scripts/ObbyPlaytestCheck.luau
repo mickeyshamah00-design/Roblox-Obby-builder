@@ -75,6 +75,25 @@ local function useStageOf(part)
 	end
 end
 
+-- 0. A dead body landing on the next checkpoint must not count. Needs a stage left to reach, so it runs first.
+if checkpoints[stage.Value + 1] then
+	local before = stage.Value
+	local c = character()
+	c:FindFirstChildOfClass("Humanoid").Health = 0
+	task.wait(0.1)
+	c:PivotTo(checkpoints[before + 1].CFrame)
+	task.wait(1)
+	if stage.Value == before then
+		ok("A dead body landing on a checkpoint doesn't count")
+	else
+		fix("A dead body landing on a checkpoint raised the Stage counter")
+	end
+	waitFor(function()
+		return player.Character ~= nil and player.Character ~= c and player.Character:FindFirstChild("HumanoidRootPart") ~= nil
+	end, Players.RespawnTime + 8)
+	task.wait(0.5)
+end
+
 -- 1. Every checkpoint raises the Stage counter
 local failed = {}
 for n = 2, total do
