@@ -2,7 +2,7 @@
 --   * the "Stage 3 / 10" counter and the "YOU WIN!" banner
 --   * checkpoint pads: white = not reached yet, green = reached (each player sees their own)
 --   * the effect when you reach one: the pad turns green, a white square twists out and fades,
---     sparkles, a short ping, and the floating arrow moves on to the next checkpoint
+--     sparkles, a soft drip sound, and the floating arrow moves on to the next checkpoint
 --   * trampolines (parts tagged Bouncer)
 -- Installed by the roblox-obby-builder skill as a LocalScript in StarterPlayer > StarterPlayerScripts.
 
@@ -56,11 +56,11 @@ local function pop(scale)
 	TweenService:Create(scale, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 end
 
--- A short ping, heard by this player only.
+-- A water drip in a wooden bowl, heard by this player only.
 local ping = Instance.new("AudioPlayer")
 ping.Name = "CheckpointPing"
-ping.Asset = "rbxasset://sounds/electronicpingshort.wav"
-ping.Volume = 0.5
+ping.Asset = "rbxassetid://9120519525"
+ping.Volume = 0.95
 ping.Parent = gui
 local output = Instance.new("AudioDeviceOutput")
 output.Parent = gui
@@ -68,46 +68,6 @@ local wire = Instance.new("Wire")
 wire.SourceInstance = ping
 wire.TargetInstance = output
 wire.Parent = gui
-
--- A soft two-note marimba sound on every reset, instead of Roblox's loud default one.
-local resetNotes = {}
-for i, pitch in { 1, 1.5 } do
-	local note = Instance.new("AudioPlayer")
-	note.Name = "ResetNote" .. i
-	note.Asset = "rbxassetid://108443995904245"
-	note.PlaybackSpeed = pitch
-	note.Volume = 0.3
-	note.Parent = gui
-	local noteWire = Instance.new("Wire")
-	noteWire.SourceInstance = note
-	noteWire.TargetInstance = output
-	noteWire.Parent = gui
-	resetNotes[i] = note
-end
-
-local function onCharacter(character)
-	local humanoid = character:WaitForChild("Humanoid", 10)
-	if not humanoid then
-		return
-	end
-	humanoid.Died:Once(function()
-		for i, note in resetNotes do
-			task.delay((i - 1) * 0.12, function()
-				note.TimePosition = 0
-				note:Play()
-			end)
-		end
-	end)
-	local root = character:WaitForChild("HumanoidRootPart", 10)
-	local default = root and root:WaitForChild("Died", 10)
-	if default then
-		default.Volume = 0
-	end
-end
-player.CharacterAdded:Connect(onCharacter)
-if player.Character then
-	task.spawn(onCharacter, player.Character)
-end
 
 -- The floating arrow above the next checkpoint.
 local arrow = Instance.new("BillboardGui")
