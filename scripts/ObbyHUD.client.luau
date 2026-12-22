@@ -69,6 +69,46 @@ wire.SourceInstance = ping
 wire.TargetInstance = output
 wire.Parent = gui
 
+-- A soft two-note marimba sound on every reset, instead of Roblox's loud default one.
+local resetNotes = {}
+for i, pitch in { 1, 1.5 } do
+	local note = Instance.new("AudioPlayer")
+	note.Name = "ResetNote" .. i
+	note.Asset = "rbxassetid://108443995904245"
+	note.PlaybackSpeed = pitch
+	note.Volume = 0.3
+	note.Parent = gui
+	local noteWire = Instance.new("Wire")
+	noteWire.SourceInstance = note
+	noteWire.TargetInstance = output
+	noteWire.Parent = gui
+	resetNotes[i] = note
+end
+
+local function onCharacter(character)
+	local humanoid = character:WaitForChild("Humanoid", 10)
+	if not humanoid then
+		return
+	end
+	humanoid.Died:Once(function()
+		for i, note in resetNotes do
+			task.delay((i - 1) * 0.12, function()
+				note.TimePosition = 0
+				note:Play()
+			end)
+		end
+	end)
+	local root = character:WaitForChild("HumanoidRootPart", 10)
+	local default = root and root:WaitForChild("Died", 10)
+	if default then
+		default.Volume = 0
+	end
+end
+player.CharacterAdded:Connect(onCharacter)
+if player.Character then
+	task.spawn(onCharacter, player.Character)
+end
+
 -- The floating arrow above the next checkpoint.
 local arrow = Instance.new("BillboardGui")
 arrow.Name = "NextCheckpointArrow"
